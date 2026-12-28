@@ -1,0 +1,138 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex.: v3.0.0)'
+        required: true
+        default: 'v3.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Ensure Android SDK 35 components
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Install npm dependencies & run unit tests
+        run: |
+          npm ci
+          node build-web.mjs
+          node test-guide.mjs
+
+      - name: Build, align, sign and verify APK
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY_B64 }}
+          MARE_KEY_PASSWORD: ${{ secrets.MARE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT="$SDK/build-tools/35.0.0"
+          PLAT="$SDK/platforms/android-35/android.jar"
+          WS="$PWD/android-build"
+          APK="$WS/Mare-de-Linha-${VERSION}.apk"
+
+          rm -rf "$WS"
+          mkdir -p "$WS/gen" "$WS/classes" "$WS/dex" "$WS/sign"
+
+          "$BT/aapt2" compile --dir android/res -o "$WS/resources.zip"
+          "$BT/aapt2" link -o "$WS/unsigned.apk" -I "$PLAT" --manifest android/AndroidManifest.xml --java "$WS/gen" "$WS/resources.zip"
+          javac --release 8 -encoding UTF-8 -cp "$PLAT" -d "$WS/classes" $(find android/src "$WS/gen" -name '*.java')
+          "$BT/d8" --lib "$PLAT" --min-api 24 --release --output "$WS/dex" $(find "$WS/classes" -name '*.class')
+
+          python3 - "$WS/unsigned.apk" "$WS/dex/classes.dex" "$PWD/web" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          apk_path, dex_path, web_dir = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+          with zipfile.ZipFile(apk_path, 'a', compression=zipfile.ZIP_DEFLATED) as zf:
+              zf.write(dex_path, 'classes.dex')
+              for file in sorted(web_dir.rglob('*')):
+                  if file.is_file():
+                      zf.write(file, f'assets/{file.relative_to(web_dir).as_posix()}')
+          PY
+
+          "$BT/zipalign" -f 4 "$WS/unsigned.apk" "$WS/aligned.apk"
+
+          KEY_PATH="$WS/sign/maredelinha.p12"
+          if [ -n "${SIGNING_KEY_B64:-}" ] && [ -n "${MARE_KEY_PASSWORD:-}" ]; then
+            echo "$SIGNING_KEY_B64" | base64 -d > "$KEY_PATH"
+          else
+            export MARE_KEY_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+            keytool -genkeypair -keystore "$KEY_PATH" -storetype PKCS12 -storepass:env MARE_KEY_PASSWORD \
+              -alias maredelinha -keyalg RSA -keysize 3072 -validity 10000 \
+              -dname "CN=Mare de Linha, O=Mare de Linha, C=BR" -noprompt
+          fi
+
+          "$BT/apksigner" sign --ks "$KEY_PATH" --ks-key-alias maredelinha --ks-pass env:MARE_KEY_PASSWORD \
+            --v4-signing-enabled false --out "$APK" "$WS/aligned.apk"
+          "$BT/apksigner" verify --verbose "$APK"
+
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          ## Maré de Linha ${RELEASE_VERSION}
+
+          Nova versão gratuita para Android (7.0+) com localização automática na abertura, visual escuro oceânico, Pesca IA híbrida, mapa interativo e notificações locais.
+
+          - **Localização automática (GPS):** abre direto onde você está (sem cidade fixa), descobre o nome real da cidade/UF e alterna automaticamente para a modalidade **Rio** quando longe do mar.
+          - **Novo visual escuro oceânico:** gauge circular de potencial (\`%\`), checklist rápido de fatores, duas melhores janelas do dia, seletor visual das 7 modalidades, curva de maré inline e barra de 5 métricas ao vivo.
+          - **Pesca IA híbrida e catálogo brasileiro:** tela **Análise de Pesca** com gráfico de atividade de 24 horas, ilustrações offline de 18 espécies e 10 iscas brasileiras (litoral e água doce separados), motor tático 100% local/gratuito, mini-chat contextual e opção de chave Gemini nas Configurações.
+          - **Mapa interativo e Diário:** mapa embutido (Leaflet + OpenStreetMap) com sua posição, pontos próximos, favoritos e registros do Diário, além de atalho direto para rota no Google Maps.
+          - **Alertas e notificações nativas:** sininho com contador de riscos/janelas e agendamento local de notificações no Android antes da melhor janela de pesca.
+
+          ## Instalação
+
+          Baixe **Mare-de-Linha-${RELEASE_VERSION}.apk** nos arquivos da release e abra no Android 7.0 ou superior com WebView atualizado.
+
+          > **Nota de assinatura:** se você já tiver uma versão anterior assinada com outra chave instalada no aparelho, desinstale-a antes de instalar esta atualização.
+
+          **SHA-256 do APK**
+
+          \`\`\`text
+          ${APK_SHA256}
+          \`\`\`
+          EOF
+          )
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
+            gh release edit "$RELEASE_TAG" --title "Maré de Linha ${RELEASE_VERSION}" --notes "$NOTES"
+          else
+            gh release create "$RELEASE_TAG" "$APK_PATH" \
+              --title "Maré de Linha ${RELEASE_VERSION}" \
+              --notes "$NOTES"
+          fi
