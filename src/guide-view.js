@@ -1,4 +1,4 @@
-import { profiles, levels, windowLabel } from './guide.js';
+import { FORECAST_MAX_AGE_MS, profiles, levels, windowLabel } from './guide.js';
 import { compass, format, minuteLabel, plusDay, prettyDate, urls } from './data.js';
 import { actionText, blank, cleanLabel, escape, marker, sourceLink } from './ui.js';
 
@@ -97,6 +97,48 @@ export function potentialHeroCard(row, forecast, caption, loading, pressureDelta
     <ul class="potential-checks">
       ${checks.map(([st, label]) => checkItem(st, label)).join('')}
     </ul>
+  </section>`;
+}
+
+export function dataHealthPanel(sources, { loading = false, now = Date.now() } = {}) {
+  if (!sources?.length) return '';
+  const ageLabel = (stamp) => {
+    const minutes = Math.floor(Math.max(0, now - stamp) / 60000);
+    if (minutes < 1) return 'agora';
+    if (minutes < 60) return `há ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `há ${hours} h`;
+    const days = Math.floor(hours / 24);
+    return `há ${days} ${days === 1 ? 'dia' : 'dias'}`;
+  };
+  const entries = sources.map(({ id, label, stamp, failed }) => {
+    const hasData = Number.isFinite(stamp) && stamp > 0;
+    const stale = hasData && now - stamp > FORECAST_MAX_AGE_MS;
+    let status;
+    let tone = 'ok';
+    if (loading) {
+      status = hasData ? `Atualizando · último dado ${ageLabel(stamp)}` : 'Buscando previsão…';
+      tone = hasData && stale ? 'warn' : 'loading';
+    } else if (failed && hasData) {
+      status = `Falha ao atualizar · usando dado de ${ageLabel(stamp)}`;
+      tone = 'warn';
+    } else if (failed) {
+      status = 'Indisponível · sem previsão carregada';
+      tone = 'error';
+    } else if (!hasData) {
+      status = 'Sem dados carregados';
+      tone = 'error';
+    } else if (stale) {
+      status = `Dado antigo ${ageLabel(stamp)} · pode estar desatualizado`;
+      tone = 'warn';
+    } else {
+      status = `Atualizado ${ageLabel(stamp)}`;
+    }
+    return `<li class="data-health-item tone-${tone}" data-source="${escape(id)}"><strong>${escape(label)}</strong><span>${escape(status)}</span></li>`;
+  }).join('');
+  return `<section class="data-health" aria-label="Estado das previsões" aria-live="polite">
+    <div><strong>Estado dos dados</strong><button type="button" class="text-button" data-do="refresh" ${loading ? 'disabled' : ''}>${loading ? 'Atualizando…' : 'Atualizar'}</button></div>
+    <ul>${entries}</ul>
   </section>`;
 }
 
@@ -436,10 +478,14 @@ export function hourDetail(row) {
 
 export function methodology(forecast, row) {
   const names = { wind: 'Vento', rain: 'Chuva', waves: 'Ondas', current: 'Corrente', tide: 'Maré', light: 'Luz do dia', visibility: 'Visibilidade', lunar: 'Solunar', river: 'Vazão regional' };
+  const totalWeight = Object.values(forecast.profile.weights).reduce((sum, weight) => sum + weight, 0);
+  const availableWeight = Math.min(row?.coverage || 0, totalWeight);
+  const factorCount = row?.known?.length || 0;
   return `<div class="info-list">
-    <p>O índice de 0 a 100 compara condições de planejamento para <strong>${escape(forecast.profile.label.toLowerCase())}</strong>.</p>
+    <p>O índice de 0 a 100 compara condições previstas para ajudar no planejamento de <strong>${escape(forecast.profile.label.toLowerCase())}</strong>. Ele <strong>não estima a probabilidade de captura</strong>.</p>
+    <div><strong>Cobertura desta leitura</strong><p>${availableWeight} de ${totalWeight} pontos de peso disponíveis (${factorCount} ${factorCount === 1 ? 'fator considerado' : 'fatores considerados'}). Previsões ausentes, antigas ou distantes do ponto podem reduzir a cobertura ou impedir uma nota.</p></div>
     <div><strong>Pesos da modalidade</strong><ul class="method-list">${Object.entries(forecast.profile.weights).map(([id, w]) => `<li><span>${names[id] || id}</span><strong>${w}%</strong><small>${row?.known?.find((f) => f.id === id)?.value ?? '—'}/100</small></li>`).join('')}</ul></div>
-    <div><strong>Faixas</strong><p>88–100 excelente, 74–87 bom, 60–73 regular, 42–59 pouco favorável e 0–41 desfavorável. Riscos críticos suspendem a nota.</p></div>
+    <div><strong>Como interpretar</strong><p>Os fatores disponíveis são combinados pelos pesos acima; luz do dia e sinal solunar são auxiliares. As faixas são critérios editoriais, não limites oficiais nem uma garantia de segurança ou de atividade dos peixes. Riscos críticos suspendem a nota. Confira as condições locais e os avisos oficiais antes de sair.</p></div>
   </div>`;
 }
 

@@ -21,7 +21,7 @@ import {
 } from './alerts.js';
 import { collectMapPoints, destroyMap, mountMap } from './map-view.js';
 import {
-  activity24hChart, baitsGridMarkup, dateName, factorPanel, homeTidePanel, homeWindowsPanel,
+  activity24hChart, baitsGridMarkup, dataHealthPanel, dateName, factorPanel, homeTidePanel, homeWindowsPanel,
   hourDetail, hourStrip, insightCard, liveMetricsStrip, methodology, modalityTilesPanel,
   potentialHeroCard, profileOptions, riskCard, shortDateLabel, solunarBars, speciesGridMarkup,
   statusChip, weekList,
@@ -173,6 +173,17 @@ function currentAlertsSummary(forecast) {
     now: Date.now(),
     zoneOffsetMinutes: getZoneOffsetMinutes(),
   });
+}
+
+function currentDataSources() {
+  const entries = cached[place?.id] || {};
+  const secondary = effectiveProfileId() === 'river'
+    ? { id: 'river', label: 'Rio · Open-Meteo GloFAS' }
+    : { id: 'marine', label: 'Mar e ondas · Open-Meteo' };
+  return [
+    { id: 'weather', label: 'Tempo · Open-Meteo', stamp: entries.weather?.stamp, failed: Boolean(liveFailure.weather) },
+    { ...secondary, stamp: entries[secondary.id]?.stamp, failed: Boolean(liveFailure[secondary.id]) },
+  ];
 }
 
 function maybeSyncNotifications(forecast) {
@@ -367,7 +378,9 @@ async function refresh() {
           persistForecastCache();
           forecastRevision++;
         }
-      } catch { /* fallback gracefully */ }
+      } catch {
+        if (id === lastRequest) liveFailure.river = true;
+      }
     } else if (prevAuto === 'river' && autoProfile === null) {
       forecastRevision++;
       toast(`No litoral — voltou para ${profiles[userProfileId]?.label || 'Praia'}.`);
@@ -476,6 +489,7 @@ function homeScreen() {
       </div>
     </div>
     ${potentialHeroCard(row, forecast, localCaption(), loading, pDelta)}
+    ${dataHealthPanel(currentDataSources(), { loading })}
   </div>
   <div class="home-stack">
     ${autoProfile === 'river' ? `<p class="data-note">${marker('waves')}<span>Ponto longe do mar — modo Rio ativado automaticamente. <button type="button" class="text-button" data-do="profiles">Alterar</button></span></p>` : ''}

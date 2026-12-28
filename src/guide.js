@@ -41,7 +41,7 @@ export function grade(score) {
 const finite = Number.isFinite;
 const hourStart = (stamp) => `${stamp.slice(0,13)}:00`;
 export { shiftHours };
-const limitAge = 8 * 3600000;
+export const FORECAST_MAX_AGE_MS = 8 * 3600000;
 const factor = (value, label, text) => ({value,label,text});
 const round = (value) => Math.round(value);
 const scale = (value, low, high) => !finite(value) ? null : value <= low ? 94 : value <= high ? 70 : 34;
@@ -82,7 +82,7 @@ function marineDistance(place, marine) {
   return distanceKm(place.lat, place.lon, marine.latitude, marine.longitude);
 }
 
-const latest = (entry, now) => Boolean(entry?.stamp > 0 && now-entry.stamp <= limitAge);
+const latest = (entry, now) => Boolean(entry?.stamp > 0 && now-entry.stamp <= FORECAST_MAX_AGE_MS);
 const weatherStatus = (w) => {
   if (w.weather_code >= 95) return 'Trovoadas previstas';
   if (w.precipitation >= 5) return 'Chuva em volume elevado';

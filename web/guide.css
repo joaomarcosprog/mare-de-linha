@@ -122,6 +122,25 @@
   border-color: rgba(251, 191, 36, 0.42);
 }
 
+.data-health {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(5, 17, 28, 0.78);
+  color: var(--muted);
+  font-size: 11px;
+}
+.data-health > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.data-health > div > strong { color: var(--ink); }
+.data-health ul { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 4px 0 0; list-style: none; }
+.data-health-item { display: flex; flex-wrap: wrap; gap: 4px; }
+.data-health-item strong { color: var(--muted); }
+.data-health-item.tone-warn span, .data-health-item.tone-error span { color: var(--amber); }
+.data-health-item.tone-error span { color: var(--coral); }
+.data-health-item.tone-loading span { color: var(--cyan); }
+.data-health .text-button { font-size: 11px; }
+
 .potential-verdict {
   min-width: 0;
 }

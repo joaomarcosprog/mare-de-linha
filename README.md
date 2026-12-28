@@ -33,6 +33,7 @@ Interface em HTML, CSS e JavaScript (empacotada com `esbuild` via `node build-we
 npm ci
 node build-web.mjs
 node test-guide.mjs
+node test-ui.mjs
 ```
 
 No Windows com PowerShell 7, JDK 17 e Android SDK (`platforms;android-35` e `build-tools;35.0.0`):

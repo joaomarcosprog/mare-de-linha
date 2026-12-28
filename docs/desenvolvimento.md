@@ -26,6 +26,7 @@ Aplicativo Android de pesca em português (API 24–35, `targetSdkVersion="34"`)
 npm ci
 node build-web.mjs
 node test-guide.mjs
+node test-ui.mjs
 ```
 
 Para compilar o APK no Windows (PowerShell 7, JDK 17+, Android SDK 35):
