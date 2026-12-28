@@ -21,13 +21,14 @@ function Invoke-Tool($Tool, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Tool retornou código $LASTEXITCODE." }
 }
 
-New-Item -ItemType Directory -Force "$workspace/classes", "$workspace/dex", (Split-Path $outputPath -Parent), (Split-Path $keyPath -Parent) | Out-Null
+if (Test-Path -LiteralPath $workspace) { Remove-Item -LiteralPath $workspace -Recurse -Force }
+New-Item -ItemType Directory -Force "$workspace/classes", "$workspace/dex", "$workspace/gen", (Split-Path $outputPath -Parent), (Split-Path $keyPath -Parent) | Out-Null
 Invoke-Tool 'node' @((Join-Path $PSScriptRoot 'build-web.mjs'))
 Invoke-Tool "$buildTools/aapt2.exe" @('compile','--dir',"$android/res",'-o',"$workspace/resources.zip")
-Invoke-Tool "$buildTools/aapt2.exe" @('link','-o',"$workspace/unsigned.apk",'-I',$platform,'--manifest',"$android/AndroidManifest.xml","$workspace/resources.zip")
-$sources = @(Get-ChildItem "$android/src" -Recurse -Filter '*.java' | ForEach-Object FullName)
+Invoke-Tool "$buildTools/aapt2.exe" @('link','-o',"$workspace/unsigned.apk",'-I',$platform,'--manifest',"$android/AndroidManifest.xml",'--java',"$workspace/gen","$workspace/resources.zip")
+$sources = @(Get-ChildItem -LiteralPath "$android/src", "$workspace/gen" -Recurse -File -Filter '*.java' | ForEach-Object FullName)
 Invoke-Tool "$java/javac.exe" (@('--release','8','-encoding','UTF-8','-cp',$platform,'-d',"$workspace/classes") + $sources)
-$classes = @(Get-ChildItem "$workspace/classes" -Recurse -Filter '*.class' | ForEach-Object FullName)
+$classes = @(Get-ChildItem -LiteralPath "$workspace/classes" -Recurse -File -Filter '*.class' | ForEach-Object FullName)
 Invoke-Tool "$buildTools/d8.bat" (@('--lib',$platform,'--min-api','24','--release','--output',"$workspace/dex") + $classes)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open("$workspace/unsigned.apk",[IO.Compression.ZipArchiveMode]::Update)

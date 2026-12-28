@@ -16,4 +16,5 @@ __pycache__/
 # Gerados por node build-web.mjs
 /src/icons.generated.js
 /web/app.js
+/web/leaflet.css
 /web/static/licencas.txt

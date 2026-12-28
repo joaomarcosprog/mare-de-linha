@@ -1,4 +1,4 @@
-import { astronomy, clockMinute, format, minuteLabel, plusDay, tides } from './data.js';
+import { astronomy, clockMinute, distanceKm, format, minuteLabel, plusDay, shiftHours, tides } from './data.js';
 
 // Limites editoriais de planejamento. Não são limites operacionais nem avisos oficiais.
 export const profiles = {
@@ -40,7 +40,7 @@ export function grade(score) {
 
 const finite = Number.isFinite;
 const hourStart = (stamp) => `${stamp.slice(0,13)}:00`;
-export const shiftHours = (stamp, n) => new Date(Date.parse(`${stamp}:00Z`) + n * 3600000).toISOString().slice(0,16);
+export { shiftHours };
 const limitAge = 8 * 3600000;
 const factor = (value, label, text) => ({value,label,text});
 const round = (value) => Math.round(value);
@@ -78,11 +78,8 @@ function riverTrend(row, previous, next) {
 }
 
 function marineDistance(place, marine) {
-  if (!finite(marine?.latitude) || !finite(marine?.longitude)) return null;
-  const rad = Math.PI / 180;
-  const a = Math.sin((marine.latitude-place.lat)*rad/2)**2
-    + Math.cos(marine.latitude*rad)*Math.cos(place.lat*rad)*Math.sin((marine.longitude-place.lon)*rad/2)**2;
-  return 12742*Math.asin(Math.sqrt(Math.min(1,a)));
+  if (!finite(place?.lat) || !finite(place?.lon) || !finite(marine?.latitude) || !finite(marine?.longitude)) return null;
+  return distanceKm(place.lat, place.lon, marine.latitude, marine.longitude);
 }
 
 const latest = (entry, now) => Boolean(entry?.stamp > 0 && now-entry.stamp <= limitAge);
@@ -94,7 +91,7 @@ const weatherStatus = (w) => {
   return 'Pode chover';
 };
 
-function warningSignals(profile, w, m) {
+export function warningSignals(profile, w, m) {
   const hazards = [];
   if (w.weather_code >= 95) hazards.push({code:'storm',label:'Trovoadas previstas',text:'Adie a saída em área aberta e procure abrigo se ouvir trovão.'});
   if (w.wind_speed_10m >= profile.wind[2] || w.wind_gusts_10m >= profile.gust) hazards.push({code:'wind',label:'Vento forte ou rajadas',text:profile.boat?'O vento pode dificultar a manobra e o retorno com embarcação pequena.':'As rajadas podem reduzir o controle da linha e o equilíbrio em áreas expostas.'});
@@ -204,7 +201,7 @@ export function guideForecast({place,zone,profileId,weather,marine,river,weather
     next:Array.from({length:7},(_,i)=>rows.get(shiftHours(hourStart(current),i))).filter(Boolean)};
 }
 
-function dayPlan(date, hours, current) {
+export function dayPlan(date, hours, current) {
   const usable = date < current.slice(0,10) ? [] : hours.filter(({time})=>time >= hourStart(current));
   const windows = [];
   for (let i=0; i+1<usable.length; i++) {

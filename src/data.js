@@ -40,6 +40,7 @@ export const urls = {
   astronomy:'https://github.com/cosinekitty/astronomy',
   river:'https://open-meteo.com/en/docs/flood-api',
   alerts:'https://www.marinha.mil.br/chm/dados-do-smm-avisos-de-mau-tempo/avisos-de-mau-tempo',
+  bigdatacloud:'https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api',
 };
 
 const chmFiles = 'https://www.marinha.mil.br/chm/sites/www.marinha.mil.br.chm/files/dados_de_mare/';
@@ -58,14 +59,46 @@ const df = new Map();
 const two = (n) => String(n).padStart(2,'0');
 export const minuteLabel = (n) => `${two(Math.floor(((n + 1440) % 1440) / 60))}:${two((n + 1440) % 60)}`;
 export const plusDay = (day, count) => new Date(Date.parse(`${day}T12:00:00Z`) + count * 86400000).toISOString().slice(0,10);
+export const shiftHours = (stamp, n) => new Date(Date.parse(`${stamp}:00Z`) + n * 3600000).toISOString().slice(0,16);
 export const prettyDate = (day, options) => new Intl.DateTimeFormat('pt-BR', {...options,timeZone:'UTC'}).format(new Date(`${day}T12:00:00Z`));
+
+export function distanceKm(lat1, lon1, lat2, lon2) {
+  if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return NaN;
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat2 - lat1) * rad / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, a))));
+}
+
+function lookupRow(rows, time) {
+  if (!rows || typeof time !== 'string') return null;
+  if (rows instanceof Map) return rows.get(time) ?? null;
+  if (Array.isArray(rows)) return rows.find((item) => item?.time === time) ?? null;
+  if (typeof rows === 'object' && Object.hasOwn(rows, time)) return rows[time] ?? null;
+  return null;
+}
+
+function readPressure(row) {
+  if (!row || typeof row !== 'object') return NaN;
+  if (Number.isFinite(row.pressure_msl)) return row.pressure_msl;
+  if (Number.isFinite(row.weather?.pressure_msl)) return row.weather.pressure_msl;
+  return NaN;
+}
+
+export function pressureDelta3h(rows, time) {
+  if (!rows || typeof time !== 'string' || !Number.isFinite(Date.parse(`${time}:00Z`))) return null;
+  const current = readPressure(lookupRow(rows, time));
+  const previous = readPressure(lookupRow(rows, shiftHours(time, -3)));
+  if (!Number.isFinite(current) || !Number.isFinite(previous)) return null;
+  return Number((current - previous).toFixed(4)) || 0;
+}
 
 export function localStamp(date, zone) {
   if (!df.has(zone)) df.set(zone, new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}));
   return df.get(zone).format(date).replace(' ','T');
 }
 
-function localMidnight(day, zone) {
+export function localMidnight(day, zone) {
   const target = Date.parse(`${day}T00:00:00Z`);
   let stamp = target;
   for (let pass = 0; pass < 3; pass++) {
@@ -91,14 +124,23 @@ export function condition(code) {
   return 'Trovoadas';
 }
 
-export async function requestJson(url) {
+export async function requestJson(url, { timeoutMs = 11000, fetchImpl = globalThis.fetch } = {}) {
+  if (typeof fetchImpl !== 'function') throw Error('Fetch indisponível');
   const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 11000);
+  const timeout = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    const response = await fetch(url,{signal:abort.signal});
-    if (!response.ok) throw Error(`HTTP ${response.status}`);
+    const response = await fetchImpl(url,{signal:abort.signal});
+    if (!response?.ok) throw Error(`HTTP ${response?.status ?? 'error'}`);
     return await response.json();
   } finally { clearTimeout(timeout); }
+}
+
+export async function reverseGeocodeRequest(lat, lon, fetchImpl = globalThis.fetch, timeoutMs = 8000) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    throw RangeError('Coordenadas inválidas');
+  }
+  const qs = new URLSearchParams({latitude:String(lat),longitude:String(lon),localityLanguage:'pt'});
+  return requestJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs}`, {timeoutMs,fetchImpl});
 }
 
 export function forecastRequest(place, marine) {
