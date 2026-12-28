@@ -390,7 +390,7 @@ function headerMarkup() {
       alerts: 'Alertas e Janelas',
     };
     return `<div class="sub-header wrap">
-      <button type="button" class="icon-button" data-do="page:home" aria-label="Voltar ao início">${marker('arrow-left')}</button>
+      ${['map', 'alerts'].includes(page) ? `<button type="button" class="icon-button" data-do="${page === 'map' ? 'page:more' : 'page:home'}" aria-label="Voltar">${marker('arrow-left')}</button>` : '<span aria-hidden="true"></span>'}
       <div class="sub-header-title">
         <h1>${titles[page] || 'Maré de Linha'}</h1>
         ${place ? `<button type="button" class="sub-header-loc" data-do="places">${marker('map-pin')}<span>${escape(place.name)}</span></button>` : ''}
@@ -420,11 +420,31 @@ function headerMarkup() {
 }
 
 function navBar() {
-  const activeNav = (page === 'map' || page === 'alerts') ? 'home' : page;
-  return `<div class="nav-wrap">${NAV_PAGES.map(([id, label, icon]) => `
+  const activeNav = page === 'map' ? 'more' : (page === 'alerts' ? 'home' : page);
+  const activeIdx = Math.max(0, NAV_PAGES.findIndex(([id]) => id === activeNav));
+  return `<div class="nav-wrap" data-active-idx="${activeIdx}"><span class="nav-slider" aria-hidden="true"></span>${NAV_PAGES.map(([id, label, icon]) => `
     <button type="button" class="nav-item${id === activeNav ? ' active' : ''}" data-do="page:${id}" ${id === activeNav ? 'aria-current="page"' : ''}>
-      <span class="nav-icon">${marker(icon)}</span>${label}
+      <span class="nav-icon">${marker(icon)}</span><span class="nav-label">${label}</span>
     </button>`).join('')}</div>`;
+}
+
+function syncNavBar() {
+  const nav = $('#nav');
+  if (!nav) return;
+  const wrap = nav.querySelector('.nav-wrap');
+  if (!wrap) {
+    nav.innerHTML = navBar();
+    return;
+  }
+  const activeNav = page === 'map' ? 'more' : (page === 'alerts' ? 'home' : page);
+  const activeIdx = Math.max(0, NAV_PAGES.findIndex(([id]) => id === activeNav));
+  wrap.dataset.activeIdx = String(activeIdx);
+  wrap.querySelectorAll('.nav-item').forEach((btn) => {
+    const isActive = btn.dataset.do === `page:${activeNav}`;
+    btn.classList.toggle('active', isActive);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
 }
 
 function isCurrentFavorite() {
@@ -455,6 +475,45 @@ function bootLocationScreen() {
   </section>`;
 }
 
+function hourSliderMarkup() {
+  const h = Number(dayHour());
+  const isNow = day === today() && !pickedHour;
+  return `<div class="hour-slider-card">
+    <div class="hour-slider-head">
+      <span class="hour-slider-label">${marker('clock-4')}<span>Horário:</span> <strong>${String(h).padStart(2, '0')}h</strong>${isNow ? ' · Agora' : ''}</span>
+      ${!isNow && day === today() ? `<button type="button" class="hour-slider-reset" data-do="hour-now">Voltar para agora</button>` : ''}
+    </div>
+    <input type="range" class="hour-slider-input" min="0" max="23" step="1" value="${h}" data-hour-slider aria-label="Selecionar horário da previsão">
+    <div class="hour-slider-ticks" aria-hidden="true"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
+  </div>`;
+}
+
+function showCalendarDialog(monthStr = day.slice(0, 7)) {
+  const [yr, mo] = monthStr.split('-').map(Number);
+  const firstDow = new Date(yr, mo - 1, 1).getDay();
+  const daysInMonth = new Date(yr, mo, 0).getDate();
+  const prevMonth = mo === 1 ? `${yr - 1}-12` : `${yr}-${String(mo - 1).padStart(2, '0')}`;
+  const nextMonth = mo === 12 ? `${yr + 1}-01` : `${yr}-${String(mo + 1).padStart(2, '0')}`;
+  const monthLabel = new Date(yr, mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const nowStr = today();
+  const blanks = Array.from({ length: firstDow }, () => '<span class="mini-cal-empty" aria-hidden="true"></span>').join('');
+  const dayBtns = Array.from({ length: daysInMonth }, (_, i) => {
+    const d = `${monthStr}-${String(i + 1).padStart(2, '0')}`;
+    const cls = `mini-cal-day${d === nowStr ? ' is-today' : ''}${d === day ? ' is-selected' : ''}`;
+    return `<button type="button" class="${cls}" data-do="cal-pick:${d}" aria-label="${prettyDate(d, { day: 'numeric', month: 'long', year: 'numeric' })}"${d === day ? ' aria-current="date"' : ''}>${i + 1}</button>`;
+  }).join('');
+  openDialog('Escolher data', `<div class="mini-cal">
+    <div class="mini-cal-head">
+      ${button(`cal-month:${prevMonth}`, 'Mês anterior', 'chevron-left', '')}
+      <strong>${escape(monthLabel)}</strong>
+      ${button(`cal-month:${nextMonth}`, 'Próximo mês', 'chevron-right', '')}
+    </div>
+    <div class="mini-cal-weekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+    <div class="mini-cal-grid">${blanks}${dayBtns}</div>
+    <div class="form-actions">${actionText('date-today', 'Voltar para hoje', 'calendar-days', 'secondary')}</div>
+  </div>`);
+}
+
 function homeScreen() {
   if (!place) return bootLocationScreen();
   const forecast = guide();
@@ -475,9 +534,10 @@ function homeScreen() {
         <button type="button" class="mini-action" data-do="refresh" aria-label="Atualizar previsão" ${loading ? 'disabled' : ''}>${marker('refresh-cw')}</button>
       </div>
     </div>
-    ${potentialHeroCard(row, forecast, localCaption(), loading, pDelta)}
+    <div data-live-hero>${potentialHeroCard(row, forecast, localCaption(), loading, pDelta)}</div>
+    ${hourSliderMarkup()}
   </div>
-  <div class="home-stack">
+  <div class="home-stack" data-live-home>
     ${autoProfile === 'river' ? `<p class="data-note">${marker('waves')}<span>Ponto longe do mar — modo Rio ativado automaticamente. <button type="button" class="text-button" data-do="profiles">Alterar</button></span></p>` : ''}
     ${hazards.length ? riskCard(hazards) : ''}
     ${homeWindowsPanel(forecast.selectedPlan)}
@@ -500,7 +560,7 @@ function datesBar(withHour = true) {
       ${button('prev', 'Dia anterior', 'chevron-left', '')}
       ${button('next', 'Próximo dia', 'chevron-right', '')}
     </div>
-  </div>`;
+  </div>${withHour ? hourSliderMarkup() : ''}`;
 }
 
 function tableMarkup(columns, entries) {
@@ -566,8 +626,8 @@ function forecastScreen() {
     const mSource = mKey === 'wave_height' ? 'marine' : 'weather';
     const chartData = actualRows(mSource).map((r) => ({ minute: clockMinute(r.time.slice(11)), value: r[mKey] }));
     const hourlyW = actualRows('weather');
-    body = `${datesBar(true)}${riskCard([row])}
-      <div class="insight-grid">${chosen.map((item) => insightCard(item)).join('')}</div>
+    body = `${datesBar(true)}<div data-live-insights>${riskCard([row])}
+      <div class="insight-grid">${chosen.map((item) => insightCard(item)).join('')}</div></div>
       <section class="card">
         <div class="card-title"><div>${marker('activity')}<h2>${escape(mLabel)}</h2></div></div>
         <div class="wide-buttons">${metricOptions.map(([k, l]) => `<button type="button" class="pill${mKey === k ? ' active' : ''}" data-do="weather-metric:${k}">${l}</button>`).join('')}</div>
@@ -754,7 +814,7 @@ function aiScreen() {
 
 function journalScreen() {
   const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  return `<div class="section-head"><div><h1>Diário de pesca</h1><p class="section-intro">Salve capturas, iscas e pontos. Tudo fica guardado no aparelho.</p></div>${actionText('new-catch', 'Registrar', 'plus', 'primary')}</div>
+  return `<div class="section-head"><div><h1>Diário de pesca</h1><p class="section-intro">Salve capturas, iscas e pontos. Tudo fica guardado no aparelho.</p></div>${records.length ? actionText('new-catch', 'Registrar', 'plus', 'primary') : ''}</div>
     ${records.length ? `<div class="records">${sorted.map((record) => `
       <article class="card record">
         <span class="record-icon">${marker('fish')}</span>
@@ -878,6 +938,8 @@ function hydrateMapIfNeeded() {
   });
 }
 
+let lastRenderedPage = '';
+
 function render() {
   if (page !== 'map' && mapInstance) {
     destroyMap();
@@ -885,7 +947,7 @@ function render() {
   }
   const focus = document.activeElement?.dataset?.do;
   $('#header').innerHTML = headerMarkup();
-  $('#nav').innerHTML = navBar();
+  syncNavBar();
 
   const viewMap = {
     home: homeScreen,
@@ -897,7 +959,21 @@ function render() {
     alerts: alertsScreen,
   };
   const body = (viewMap[page] || homeScreen)();
-  $('#screen').innerHTML = `${body}<footer class="sources"><span>${page === 'journal' ? 'Dados salvos no aparelho' : 'Maré de Linha · Horário local'}</span>${actionText('about', 'Fontes e sobre', 'info')}</footer>`;
+  const screenEl = $('#screen');
+  const pageChanged = lastRenderedPage && lastRenderedPage !== page;
+  const prevIdx = NAV_PAGES.findIndex(([id]) => id === (lastRenderedPage === 'map' ? 'more' : lastRenderedPage));
+  const nextIdx = NAV_PAGES.findIndex(([id]) => id === (page === 'map' ? 'more' : page));
+  lastRenderedPage = page;
+  screenEl.innerHTML = `${body}<footer class="sources"><span>${page === 'journal' ? 'Dados salvos no aparelho' : 'Maré de Linha · Horário local'}</span>${actionText('about', 'Fontes e sobre', 'info')}</footer>`;
+  if (pageChanged) {
+    screenEl.classList.remove('screen-enter-left', 'screen-enter-right', 'screen-enter-fade');
+    void screenEl.offsetWidth;
+    if (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) {
+      screenEl.classList.add(nextIdx > prevIdx ? 'screen-enter-right' : 'screen-enter-left');
+    } else {
+      screenEl.classList.add('screen-enter-fade');
+    }
+  }
   hydrateMapIfNeeded();
   if (focus && !$('#dialog').open) document.querySelector(`[data-do="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
@@ -927,12 +1003,11 @@ function showPlaces(errorBanner = '') {
     <button type="button" class="place pinned-gps" data-do="use-gps">
       ${marker('locate-fixed')}
       <span><strong>Minha localização (GPS)</strong><small>${escape(gpsSub)}</small></span>
-      <span class="end">${marker(selectedId === 'gps' ? 'check' : 'chevron-right')}</span>
+      <span class="end">${marker(selectedId === 'gps' && !errorBanner ? 'check' : 'chevron-right')}</span>
     </button>
     ${errorBanner ? `<p class="form-error" role="status">${escape(errorBanner)}</p>` : ''}
     <form id="search" class="field">
-      <label for="query">Buscar cidade</label>
-      <input id="query" name="query" placeholder="Ex.: Santa Cruz Cabrália ou Santos" type="search" maxlength="65" autocomplete="off">
+      <input id="query" name="query" aria-label="Buscar cidade" placeholder="Ex.: Santa Cruz Cabrália ou Santos" type="search" maxlength="65" autocomplete="off">
       <div class="form-actions">
         <button class="secondary" type="submit">${marker('search')}Buscar cidade</button>
         ${actionText('coords', 'Coordenadas', 'map-pin', 'secondary')}
@@ -1224,7 +1299,10 @@ const actions = {
     forecastTab = 'weather';
     go('forecast');
   },
-  date: () => openDialog('Escolher data', `<form id="date"><label class="field">Data<input name="day" type="date" min="1900-01-01" max="2100-12-31" value="${day}" required></label><div class="form-actions"><button type="submit" class="primary">Exibir dia</button>${actionText('date-today', 'Voltar para hoje', 'calendar-days', 'secondary')}</div></form>`),
+  date: () => showCalendarDialog(),
+  'cal-month': (m) => showCalendarDialog(m),
+  'cal-pick': (d) => { $('#dialog').close(); setDay(d); },
+  'hour-now': () => { pickedHour = ''; render(); },
   'date-today': () => { $('#dialog').close(); setDay(today()); },
   'choose-hour': () => {
     const f = guide();
@@ -1401,6 +1479,50 @@ window.addEventListener('mare-notif-permission', (ev) => {
     const res = syncNativeNotifications(currentAlertsSummary(guide()), settings);
     toast(res.scheduled ? `Notificações ativadas (${res.fireLabel}).` : 'Permissão de notificações concedida.');
   }
+  render();
+});
+
+function updateHourLive() {
+  const forecast = guide();
+  if (!forecast) return;
+  const row = referenceRow(forecast);
+  const pDelta = currentPressureDelta();
+  const heroSlot = document.querySelector('[data-live-hero]');
+  if (heroSlot) heroSlot.innerHTML = potentialHeroCard(row, forecast, localCaption(), loading, pDelta);
+  const homeSlot = document.querySelector('[data-live-home]');
+  if (homeSlot) {
+    const hazards = forecast.selectedPlan?.hazardTimes || [];
+    homeSlot.innerHTML = `${autoProfile === 'river' ? `<p class="data-note">${marker('waves')}<span>Ponto longe do mar — modo Rio ativado automaticamente. <button type="button" class="text-button" data-do="profiles">Alterar</button></span></p>` : ''}
+      ${hazards.length ? riskCard(hazards) : ''}
+      ${homeWindowsPanel(forecast.selectedPlan)}
+      ${modalityTilesPanel(effectiveProfileId())}
+      ${homeTidePanel(forecast, row)}
+      ${liveMetricsStrip(row, forecast, pDelta)}`;
+  }
+  const insightsSlot = document.querySelector('[data-live-insights]');
+  if (insightsSlot) {
+    const isRiver = !forecast.profile.wave;
+    const allInsights = insightsFor(forecast, row);
+    const chosen = allInsights.filter(({ id }) => (isRiver ? ['wind', 'rain', 'river', 'pressure', 'air'] : ['wind', 'rain', 'waves', 'current', 'pressure', 'water']).includes(id));
+    insightsSlot.innerHTML = `${riskCard([row])}<div class="insight-grid">${chosen.map((item) => insightCard(item)).join('')}</div>`;
+  }
+}
+
+document.addEventListener('input', (event) => {
+  const slider = event.target.closest('[data-hour-slider]');
+  if (!slider) return;
+  const h = String(slider.value).padStart(2, '0');
+  if (pickedHour === h) return;
+  pickedHour = h;
+  const label = slider.closest('.hour-slider-card')?.querySelector('.hour-slider-label strong');
+  if (label) label.textContent = `${h}h`;
+  updateHourLive();
+});
+
+document.addEventListener('change', (event) => {
+  const slider = event.target.closest('[data-hour-slider]');
+  if (!slider) return;
+  pickedHour = String(slider.value).padStart(2, '0');
   render();
 });
 

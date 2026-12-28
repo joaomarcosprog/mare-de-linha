@@ -108,11 +108,11 @@ export function homeWindowsPanel(plan) {
     const pair = alt ? [best, alt].sort((a, b) => a.from.localeCompare(b.from)) : [best];
     const [first, second] = pair;
     const isFirstLate = Number(first.from.slice(11, 13)) >= 12;
-    content = `<button type="button" class="win-card${isFirstLate ? ' alt' : ''}" data-do="page:ai">
+    content = `<button type="button" class="win-card${first.state !== 'good' ? ' alt' : ''}" data-do="page:ai">
       ${marker(isFirstLate ? 'sunset' : 'sunrise')}
       <span><strong>${windowLabel(first)}</strong><small>${escape(levels[first.state]?.short || 'Bom')}</small></span>
     </button>
-    ${second ? `<button type="button" class="win-card${isFirstLate ? '' : ' alt'}" data-do="page:ai">
+    ${second ? `<button type="button" class="win-card${second.state !== 'good' ? ' alt' : ''}" data-do="page:ai">
       ${marker(isFirstLate ? 'sunrise' : 'sunset')}
       <span><strong>${windowLabel(second)}</strong><small>${escape(levels[second.state]?.short || 'Alternativa')}</small></span>
     </button>` : `<button type="button" class="win-card alt" data-do="forecast-tab:week">
@@ -344,8 +344,8 @@ export function baitsGridMarkup(list, expanded = false) {
     <article class="bait-card">
       <img src="${escape(bait.img)}" alt="${escape(bait.name)}" loading="lazy" width="160" height="96">
       <div>
-        <strong>${escape(bait.name)}</strong>
-        <small>${escape(bait.subtitle)}</small>
+        <strong style="display:block">${escape(bait.name)}</strong>
+        <small style="display:block;margin-top:2px">${escape(bait.subtitle)}</small>
         ${expanded ? `<p>${escape(bait.rigging)}</p><p class="caption">${escape(bait.retrieve)}</p>` : ''}
       </div>
     </article>`).join('')}</div>`;
@@ -376,7 +376,7 @@ export function insightCard(insight, open = false) {
     <div class="insight-head">
       <span class="insight-icon">${marker(icon)}</span>
       <div><h2>${escape(title)}</h2><p>${escape(headline)}</p></div>
-      <span class="insight-mark" title="${escape(level.short)}" aria-label="${escape(level.short)}">${marker(level.icon)}</span>
+      <span class="insight-mark" title="${escape(level.short)}" aria-label="${escape(level.short)}">${marker(level.icon)}<span>${escape(level.short)}</span></span>
     </div>
     <p class="insight-reading">${escape(reading)}</p>
     <p class="insight-outlook">${marker('arrow-right')}${escape(outlook)}</p>

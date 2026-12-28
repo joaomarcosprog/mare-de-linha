@@ -843,13 +843,19 @@
   flex: none;
 }
 .insight-mark {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   background: var(--soft);
   color: var(--tone);
-  width: 24px;
+  width: auto;
   height: 24px;
-  border-radius: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
   flex: none;
 }
 .insight-mark svg { width: 14px; height: 14px; }
