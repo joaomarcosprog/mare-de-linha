@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102d39">
-  <meta name="description" content="Maré de Linha é o guia de pesca gratuito para Android. Encontre sua melhor janela, veja os riscos previstos e compare sete dias de condições.">
+  <meta name="theme-color" content="#06131f">
+  <meta name="description" content="Maré de Linha 3.1.2 é o guia de pesca gratuito para Android. GPS automático, visual oceânico, Pesca IA híbrida, mapa interativo e notificações locais.">
   <title>Maré de Linha · Guia de pesca para Android</title>
   <link rel="stylesheet" href="site.css">
 </head>
@@ -13,71 +13,147 @@
     <div class="wrap bar-inner">
       <a class="brand" href="./"><span aria-hidden="true">≈</span> Maré de Linha</a>
       <nav aria-label="Navegação principal">
-        <a class="nav-section" href="#guia">Como funciona</a>
+        <a class="nav-section" href="#recursos">Recursos</a>
+        <a class="nav-section" href="#regiao">Região</a>
         <a href="#instalar">Instalação</a>
         <a href="https://github.com/joaomarcosprog/mare-de-linha">GitHub ↗</a>
       </nav>
     </div>
   </header>
+
   <main>
     <section class="hero" aria-labelledby="title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">GUIA DE PESCA PARA ANDROID</p>
-          <h1 id="title">Saiba quando vale a pena pescar.</h1>
-          <p>Escolha seu ponto e sua modalidade. O Maré de Linha compara as próximas horas, explica as condições e indica as melhores janelas previstas.</p>
+          <p class="eyebrow">VERSÃO 3.1.2 · GRATUITO · ANDROID 7.0+</p>
+          <h1 id="title">Saiba a hora certa de colocar a linha na água.</h1>
+          <p>Abre direto na sua localização com visual escuro oceânico, slider hora a hora, melhores janelas do dia, curva de maré, Pesca IA híbrida e alertas no celular — sem conta, anúncios ou assinatura.</p>
           <div class="hero-actions">
-            <a class="button" href="https://github.com/joaomarcosprog/mare-de-linha/releases/download/v2.0.0/Mare-de-Linha-2.0.0.apk">Baixar o APK <span aria-hidden="true">↓</span></a>
-            <a class="button button-alt" href="#guia">Ver como funciona</a>
+            <a class="button" href="https://github.com/joaomarcosprog/mare-de-linha/releases/download/v3.1.2/Mare-de-Linha-3.1.2.apk">Baixar APK v3.1.2 <span aria-hidden="true">↓</span></a>
+            <a class="button button-alt" href="https://github.com/joaomarcosprog/mare-de-linha/releases/latest">Ver releases ↗</a>
           </div>
-          <p class="compatibility">Versão 2.0.0 · Gratuito · Android 7.0 ou superior</p>
+          <p class="compatibility">Sem anúncios · Dados locais offline · Atualização consistente (versionCode 30102)</p>
         </div>
-        <figure class="phone">
-          <img src="assets/guia-android.png" width="1080" height="2400" alt="Tela do Guia mostrando melhor janela de 06h a 08h, o índice de condições e a comparação por hora">
-          <figcaption>Exemplo de previsão no Porto de Salvador.</figcaption>
-        </figure>
+
+        <div class="phone-mock" aria-label="Prévia do painel do Maré de Linha">
+          <div class="mock-top">
+            <div>
+              <span class="mock-loc">📍 Santa Cruz Cabrália, BA</span>
+              <small>Agora · GPS automático</small>
+            </div>
+            <span class="mock-bell" aria-hidden="true">🔔</span>
+          </div>
+          <div class="mock-gauge">
+            <div class="mock-ring">
+              <strong>84%</strong>
+              <span>Ótimo</span>
+            </div>
+            <p class="mock-caption">Melhor janela: <strong>05:30 – 07:30</strong></p>
+          </div>
+          <div class="mock-pills">
+            <span>Maré enchendo</span>
+            <span>Vento 11 km/h</span>
+            <span>Lua cheia</span>
+          </div>
+          <div class="mock-metrics">
+            <div><small>Onda</small><strong>0,8 m</strong></div>
+            <div><small>Pressão</small><strong>1014</strong></div>
+            <div><small>Água</small><strong>27 °C</strong></div>
+          </div>
+        </div>
       </div>
     </section>
-    <section class="wrap guide" id="guia" aria-labelledby="guide-title">
+
+    <section class="wrap section" id="recursos" aria-labelledby="features-title">
       <div class="section-heading">
-        <h2 id="guide-title">Do boletim à decisão</h2>
-        <p>Compare horários, veja o que pesa na avaliação e confira os sinais de risco antes de sair.</p>
+        <p class="section-kicker">TUDO EM UM SÓ APP</p>
+        <h2 id="features-title">Feito para decidir rápido antes de sair</h2>
+        <p>Combine previsão meteorológica, condições do mar, tábuas oficiais e atividade solunar em uma interface pensada para uso em campo.</p>
       </div>
       <div class="features">
         <article>
-          <h3>Encontre sua janela</h3>
-          <p>Veja a melhor faixa do dia e compare até sete dias. Toque em um horário para entender o índice e abrir a previsão.</p>
+          <span class="icon-badge" aria-hidden="true">📍</span>
+          <h3>GPS automático e inteligente</h3>
+          <p>Abre direto onde você está (sem cidade fixa), resolve o nome real da cidade/UF e usa fallback offline para pontos próximos se ficar sem sinal.</p>
         </article>
         <article>
-          <h3>Avalie pela modalidade</h3>
-          <p>Praia, alto-mar, costão, rio, manguezal, estuário e embarcada. O peso de cada condição muda conforme a escolha.</p>
+          <span class="icon-badge" aria-hidden="true">🌊</span>
+          <h3>Painel oceânico e slider 24h</h3>
+          <p>Gauge circular de potencial (<code>%</code>), duas melhores janelas do dia, mini-calendário e slider para deslizar hora a hora vendo tudo atualizar ao vivo.</p>
         </article>
         <article>
-          <h3>Comece pelo essencial</h3>
-          <p>O modo Simples resume maré, vento, chuva e ondas. Abra o Detalhado para ver gráficos, tabelas horárias e o calendário solunar.</p>
+          <span class="icon-badge" aria-hidden="true">🎣</span>
+          <h3>Pesca IA híbrida</h3>
+          <p>Motor tático 100% local e gratuito com gráfico de 24h, espécies e iscas brasileiras (litoral e rio separados) e opção de chave Gemini nas Configurações.</p>
+        </article>
+        <article>
+          <span class="icon-badge" aria-hidden="true">🗺️</span>
+          <h3>Mapa interativo e Diário</h3>
+          <p>Mapa Leaflet com sua posição, pontos favoritos e capturas registradas no aparelho, além de atalho direto para traçar rota no Google Maps.</p>
+        </article>
+        <article>
+          <span class="icon-badge" aria-hidden="true">🌙</span>
+          <h3>Previsão completa e Solunar</h3>
+          <p>Abas de Tempo, Marés, Sol e Lua e 7 Dias com gráficos, tabelas horárias e cálculo astronômico offline.</p>
+        </article>
+        <article>
+          <span class="icon-badge" aria-hidden="true">🔔</span>
+          <h3>Alertas e notificações locais</h3>
+          <p>Sininho com contador de riscos e janelas do dia, além de notificações nativas no Android antes do horário ideal de pesca.</p>
         </article>
       </div>
-      <p class="method">O índice de 0 a 100 compara condições para planejar a saída. A nota exige dados suficientes e é suspensa nos horários com sinais de risco. <a href="https://github.com/joaomarcosprog/mare-de-linha/blob/main/docs/analise-ui-ux.md">Leia os critérios e as fontes ↗</a></p>
     </section>
-    <section class="install" id="instalar" aria-labelledby="install-title">
-      <div class="wrap install-grid">
+
+    <section class="region-band" id="regiao" aria-labelledby="region-title">
+      <div class="wrap region-grid">
         <div>
-          <h2 id="install-title">Instalação no Android</h2>
-          <p>Se você já usa a versão 1.0, instale a atualização por cima para manter seus favoritos e o diário.</p>
+          <p class="section-kicker">FOCO REGIONAL</p>
+          <h2 id="region-title">Costa do Descobrimento na ponta do dedo</h2>
+          <p>Os pontos de acesso rápido foram atualizados com as cidades e praias mais próximas — além da busca livre para qualquer cidade do Brasil.</p>
+        </div>
+        <div class="spot-chips" aria-label="Pontos padrão da região">
+          <span>Santa Cruz Cabrália</span>
+          <span>Coroa Vermelha</span>
+          <span>Santo André</span>
+          <span>Porto Seguro</span>
+          <span>Arraial d'Ajuda</span>
+          <span>Trancoso</span>
+          <span>Caraíva</span>
+          <span>Barrolândia</span>
+          <span>Belmonte</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap install" id="instalar" aria-labelledby="install-title">
+      <div class="install-grid">
+        <div>
+          <p class="section-kicker">INSTALAÇÃO</p>
+          <h2 id="install-title">Como instalar no Android</h2>
+          <p>Compatível com Android 7.0 ou superior. Quem já usa a <strong>v3.1.1</strong> atualiza direto por cima mantendo favoritos e diário.</p>
+          <p class="note-box"><strong>Atualizando da v3.0.0 ou v3.1.0?</strong> Por mudança na chave de assinatura fixa, desinstale a versão antiga uma única vez antes de instalar a v3.1.2.</p>
         </div>
         <ol>
-          <li><strong>Baixe o APK da release.</strong> Abra o arquivo no celular.</li>
-          <li><strong>Permita a instalação se o Android pedir.</strong> Use o mesmo aplicativo que abriu o arquivo.</li>
-          <li><strong>Escolha seu ponto e modalidade.</strong> Comece pelo modo Simples.</li>
+          <li><strong>Baixe o APK oficial.</strong> Use o botão abaixo para pegar a versão mais recente (<code>Mare-de-Linha-3.1.2.apk</code>).</li>
+          <li><strong>Permita a instalação.</strong> Caso o Android solicite, autorize a instalação pelo app que abriu o arquivo.</li>
+          <li><strong>Ative o GPS.</strong> O aplicativo busca automaticamente sua cidade e ajusta o modo Praia ou Rio.</li>
         </ol>
-        <a class="button install-button" href="https://github.com/joaomarcosprog/mare-de-linha/releases/latest">Ver a release no GitHub ↗</a>
+        <div class="install-actions">
+          <a class="button" href="https://github.com/joaomarcosprog/mare-de-linha/releases/download/v3.1.2/Mare-de-Linha-3.1.2.apk">Baixar APK v3.1.2 ↓</a>
+          <a class="button button-alt" href="https://github.com/joaomarcosprog/mare-de-linha/releases">Histórico de releases</a>
+        </div>
       </div>
     </section>
   </main>
+
   <footer>
     <div class="wrap footer-grid">
-      <p>Maré de Linha · Guia de pesca gratuito</p>
-      <div><a href="https://github.com/joaomarcosprog/mare-de-linha">Código e documentação</a><a href="https://github.com/joaomarcosprog/mare-de-linha/issues/new/choose">Reportar problema</a></div>
+      <p>Maré de Linha · Guia de pesca gratuito e sem anúncios</p>
+      <div>
+        <a href="https://github.com/joaomarcosprog/mare-de-linha">Código-fonte</a>
+        <a href="https://github.com/joaomarcosprog/mare-de-linha/blob/main/docs/desenvolvimento.md">Documentação</a>
+        <a href="https://github.com/joaomarcosprog/mare-de-linha/issues/new/choose">Reportar problema</a>
+      </div>
     </div>
   </footer>
 </body>

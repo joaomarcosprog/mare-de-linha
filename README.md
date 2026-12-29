@@ -1,11 +1,16 @@
 # Maré de Linha
 
+![Costa brasileira — Maré de Linha](docs/assets/costa.webp)
+
 Guia de pesca gratuito para Android, em português. Ao abrir o aplicativo, ele busca automaticamente sua localização para exibir o potencial de pesca, as melhores janelas, a curva de maré, o clima e recomendações de espécies, iscas e estratégia — sem conta, anúncios ou assinatura.
+
+**[Página do aplicativo](https://joaomarcosprog.github.io/mare-de-linha/)** · **[Baixar APK v3.1.2](https://github.com/joaomarcosprog/mare-de-linha/releases/download/v3.1.2/Mare-de-Linha-3.1.2.apk)** · **[Releases no GitHub](https://github.com/joaomarcosprog/mare-de-linha/releases)**
 
 ## O que você encontra
 
-- **Localização automática (GPS):** abre direto onde você está (sem cidade fixa), mostra o nome real da cidade/bairro (com fallback offline para *"Minha localização"*) e alterna automaticamente para a modalidade **Rio** quando você estiver longe do mar. Você também pode buscar outras cidades, salvar pontos favoritos e retornar ao GPS a qualquer momento.
-- **Painel inicial oceânico:** indicador circular de potencial (`%`), checklist rápido de fatores (maré/vazão, vento, pressão, Lua e ondas/chuva), duas melhores janelas do dia, seletor visual para as 7 modalidades, curva de maré inline e barra com as 5 métricas ao vivo.
+- **Localização automática (GPS):** abre direto onde você está (sem cidade fixa), resolve o nome real da cidade/UF com retry e fallback offline para pontos próximos, e alterna automaticamente para a modalidade **Rio** quando você estiver longe do mar.
+- **Pontos rápidos da região (Costa do Descobrimento):** acesso rápido a Santa Cruz Cabrália, Coroa Vermelha, Santo André, Porto Seguro, Arraial d'Ajuda, Trancoso, Caraíva, Barrolândia e Belmonte — além da busca livre para qualquer cidade do Brasil.
+- **Painel inicial oceânico:** indicador circular de potencial (`%`), checklist rápido de fatores (maré/vazão, vento, pressão, Lua e ondas/chuva), duas melhores janelas do dia, seletor visual para as 7 modalidades, curva de maré inline, mini-calendário e slider de horário 24h.
 - **Pesca IA híbrida e catálogo brasileiro:** tela de **Análise de Pesca** com abas `Resumo`, `Condições`, `Espécies`, `Iscas` e `Estratégia`, gráfico de atividade em 24 horas, ilustrações offline de espécies e iscas brasileiras (litoral e água doce separados corretamente) e motor inteligente local gratuito com mini-chat contextual. Quem quiser pode adicionar uma chave opcional do **Gemini** nas Configurações.
 - **Previsão completa:** abas `Tempo`, `Marés`, `Sol e Lua` e `7 Dias`, com gráficos, tabelas horárias/mensais e calendário solunar offline.
 - **Mapa interativo e Diário:** mapa embutido (Leaflet + OpenStreetMap) com sua posição, pontos cadastrados, favoritos e locais das suas capturas no Diário, além de atalho direto para traçar rota no Google Maps.
