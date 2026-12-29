@@ -8,28 +8,15 @@ import officialRecife from './recife-2026.json';
 const BAHIA = 'America/Bahia';
 const BRAZIL = 'America/Sao_Paulo';
 export const spots = [
-  ['salvador', 'Porto de Salvador', 'Salvador, BA', -12.9733, -38.5167, BAHIA],
-  ['barra', 'Farol da Barra', 'Salvador, BA', -13.010, -38.532, BAHIA],
-  ['itapua', 'Praia de Itapuã', 'Salvador, BA', -12.957, -38.355, BAHIA],
-  ['morro', 'Morro de São Paulo', 'Cairu, BA', -13.375, -38.909, BAHIA],
-  ['aratu', 'Porto de Aratu', 'Candeias, BA', -12.795, -38.495, BAHIA],
-  ['madredeus', 'Porto de Madre de Deus', 'Madre de Deus, BA', -12.750, -38.6233, BAHIA],
-  ['ilheus', 'Porto de Ilhéus', 'Ilhéus, BA', -14.780, -39.0267, BAHIA],
-  ['portoseguro', 'Praia de Porto Seguro', 'Porto Seguro, BA', -16.429, -39.044, BAHIA],
-  ['maceio', 'Porto de Maceió', 'Maceió, AL', -9.680, -35.730, 'America/Maceio'],
-  ['recife', 'Porto do Recife', 'Recife, PE', -8.0567, -34.8667, 'America/Recife'],
-  ['natal', 'Porto de Natal', 'Natal, RN', -5.768, -35.202, 'America/Fortaleza'],
-  ['fortaleza', 'Porto do Mucuripe', 'Fortaleza, CE', -3.714, -38.475, 'America/Fortaleza'],
-  ['saoluis', 'Porto do Itaqui', 'São Luís, MA', -2.573, -44.371, 'America/Fortaleza'],
-  ['belem', 'Porto de Belém', 'Belém, PA', -1.424, -48.499, 'America/Belem'],
-  ['vitoria', 'Porto de Vitória', 'Vitória, ES', -20.319, -40.340, BRAZIL],
-  ['rio', 'Ilha Fiscal', 'Rio de Janeiro, RJ', -22.896, -43.166, BRAZIL],
-  ['angra', 'Porto de Angra dos Reis', 'Angra dos Reis, RJ', -23.009, -44.320, BRAZIL],
-  ['santos', 'Porto de Santos', 'Santos, SP', -23.950, -46.307, BRAZIL],
-  ['paranagua', 'Porto de Paranaguá', 'Paranaguá, PR', -25.501, -48.514, BRAZIL],
-  ['florianopolis', 'Porto de Florianópolis', 'Florianópolis, SC', -27.599, -48.562, BRAZIL],
-  ['riogrande', 'Barra do Rio Grande', 'Rio Grande, RS', -32.145, -52.096, BRAZIL],
-  ['saofrancisco', 'Rio São Francisco', 'Petrolina, PE', -9.422, -40.505, 'America/Recife'],
+  ['cabralia', 'Santa Cruz Cabrália', 'Santa Cruz Cabrália, BA', -16.2781, -39.0250, BAHIA],
+  ['coroa', 'Coroa Vermelha', 'Santa Cruz Cabrália, BA', -16.3369, -39.0067, BAHIA],
+  ['santoandre', 'Santo André', 'Santa Cruz Cabrália, BA', -16.2242, -39.0044, BAHIA],
+  ['portoseguro', 'Porto Seguro', 'Porto Seguro, BA', -16.4290, -39.0440, BAHIA],
+  ['arraial', "Arraial d'Ajuda", 'Porto Seguro, BA', -16.4910, -39.0750, BAHIA],
+  ['trancoso', 'Trancoso', 'Porto Seguro, BA', -16.5900, -39.0910, BAHIA],
+  ['caraiva', 'Caraíva', 'Porto Seguro, BA', -16.8056, -39.1444, BAHIA],
+  ['barrolandia', 'Barrolândia', 'Belmonte, BA', -16.0825, -39.1939, BAHIA],
+  ['belmonte', 'Belmonte', 'Belmonte, BA', -15.8625, -38.8825, BAHIA],
 ].map(([id, name, region, lat, lon, zone]) => ({id, name, region, lat, lon, zone}));
 
 export const urls = {

@@ -109,7 +109,7 @@ for (const key of expectedDataExports) {
   assert.notEqual(dataMod[key], undefined, `src/data.js missing export: ${key}`);
 }
 assert.ok(dataMod.urls.bigdatacloud.startsWith('https://'), 'urls.bigdatacloud must be HTTPS');
-assert.equal(dataMod.spots.length, 22);
+assert.equal(dataMod.spots.length, 9);
 assert.ok(dataMod.localMidnight('2026-11-25', 'America/Bahia') instanceof Date);
 
 const expectedGuideExports = [
@@ -570,8 +570,8 @@ assert.equal(findNearbySpot(testSpots, NaN, -39.025), null);
 // snapshotGpsFavorite & isGpsFavorited
 {
   // 1) New custom snapshot when no nearby spot exists
-  const initialPlaces = [...dataMod.spots];
-  const initialFavs = ['salvador', 'gps']; // corrupted 'gps' must be stripped
+  const initialPlaces = dataMod.spots.filter((s) => s.id !== 'cabralia');
+  const initialFavs = ['belmonte', 'gps']; // corrupted 'gps' must be stripped
   assert.equal(isGpsFavorited(cabraliaGps, initialPlaces, initialFavs), false);
 
   const snap1 = snapshotGpsFavorite(cabraliaGps, initialPlaces, initialFavs, 1750000000000);
@@ -583,8 +583,8 @@ assert.equal(findNearbySpot(testSpots, NaN, -39.025), null);
   assert.equal(snap1.favorites.includes('gps'), false);
   assert.equal(snap1.favorites.includes(snap1.createdCustom.id), true);
   // Immutability check
-  assert.equal(initialPlaces.length, dataMod.spots.length);
-  assert.deepEqual(initialFavs, ['salvador', 'gps']);
+  assert.equal(initialPlaces.length, dataMod.spots.length - 1);
+  assert.deepEqual(initialFavs, ['belmonte', 'gps']);
 
   const withCustom = [...initialPlaces, snap1.createdCustom];
   assert.equal(isGpsFavorited(cabraliaGps, withCustom, snap1.favorites), true);
@@ -594,7 +594,7 @@ assert.equal(findNearbySpot(testSpots, NaN, -39.025), null);
   assert.equal(snap2.action, 'removed');
   assert.equal(snap2.spot.id, snap1.createdCustom.id);
   assert.equal(snap2.createdCustom, null);
-  assert.deepEqual(snap2.favorites, ['salvador']);
+  assert.deepEqual(snap2.favorites, ['belmonte']);
   assert.equal(isGpsFavorited(cabraliaGps, withCustom, snap2.favorites), false);
 
   // 2) Dedup against existing spot < 0.5 km (Porto Seguro)
