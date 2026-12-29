@@ -1,5 +1,5 @@
 import {
-  spots, urls, officialStations, chmSource, format, compass, condition,
+  spots, urls, officialStations, chmSource, format, compass, condition, distanceKm,
   requestJson, reverseGeocodeRequest, forecastRequest, forecastRows, riverRequest, riverRows,
   pressureDelta3h, tides, astronomy, plusDay, prettyDate, localStamp, minuteLabel, clockMinute,
 } from './data.js';
@@ -196,28 +196,75 @@ function toast(message) {
   toastTimer = setTimeout(() => { view.hidden = true; }, 3500);
 }
 
+function nearestSpotLabel(lat, lon, maxKm = 30) {
+  let best = null;
+  let bestDist = maxKm;
+  for (const spot of allPlaces()) {
+    if (!Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon)) continue;
+    const d = distanceKm(lat, lon, spot.lat, spot.lon);
+    if (d < bestDist) {
+      bestDist = d;
+      best = spot;
+    }
+  }
+  if (!best) return null;
+  const label = best.region || best.name;
+  return {
+    name: bestDist <= 3 ? label : `Próx. a ${label}`,
+    region: bestDist <= 3 ? (best.region || 'Ponto por GPS') : `~${Math.round(bestDist)} km · GPS`,
+  };
+}
+
 async function resolveCityNameAsync(lat, lon, targetGpsStamp) {
-  try {
-    const payload = await reverseGeocodeRequest(lat, lon);
-    const parsed = parseReverseGeocode(payload);
-    if (!gpsPlace || gpsPlace.updatedAt !== targetGpsStamp) return;
-    if (parsed.resolved) {
-      gpsPlace = {
-        ...gpsPlace,
-        name: parsed.name,
-        region: parsed.region,
-        geocodedLat: lat,
-        geocodedLon: lon,
-        geocodedAt: Date.now(),
-      };
+  let parsed = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const payload = await reverseGeocodeRequest(lat, lon);
+      parsed = parseReverseGeocode(payload);
+      if (parsed.resolved) break;
+    } catch {
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1200));
+    }
+  }
+
+  if (!gpsPlace) return;
+  // Accept result if it matches the latest GPS stamp OR the current fix is still nearby (<= 2 km)
+  // so Stage 2 GPS refinement doesn't discard an in-flight reverse geocode for the same city.
+  const sameFix = gpsPlace.updatedAt === targetGpsStamp;
+  const stillNearby = Number.isFinite(gpsPlace.lat) && Number.isFinite(gpsPlace.lon)
+    && distanceKm(gpsPlace.lat, gpsPlace.lon, lat, lon) <= 2;
+  if (!sameFix && !stillNearby) return;
+
+  if (parsed?.resolved) {
+    gpsPlace = {
+      ...gpsPlace,
+      name: parsed.name,
+      region: parsed.region,
+      geocodedLat: lat,
+      geocodedLon: lon,
+      geocodedAt: Date.now(),
+    };
+    write('gps', gpsPlace);
+    if (selectedId === 'gps') {
+      place = gpsPlace;
+      render();
+    }
+    return;
+  }
+
+  // Offline / API failure fallback: keep existing resolved name if still close,
+  // otherwise label using the nearest known spot instead of bare "Minha localização".
+  const hasRealName = gpsPlace.name && gpsPlace.name !== 'Minha localização' && !gpsPlace.name.startsWith('Próx. a ');
+  if (!hasRealName) {
+    const nearby = nearestSpotLabel(lat, lon, 30);
+    if (nearby) {
+      gpsPlace = { ...gpsPlace, name: nearby.name, region: nearby.region };
       write('gps', gpsPlace);
       if (selectedId === 'gps') {
         place = gpsPlace;
         render();
       }
     }
-  } catch {
-    // Keep "Minha localização" fallback offline without disturbing forecasts.
   }
 }
 
@@ -227,7 +274,8 @@ function applyGpsPosition(pos, { forceRefresh = false } = {}) {
   const decision = shouldRefreshGpsCache(prev, { lat: pos.lat, lon: pos.lon }, cacheStamp, Date.now());
   const nowMs = Date.now();
   const movedEnough = !prev || decision.movedKm > 1;
-  const keepName = !movedEnough && prev?.name && prev.name !== 'Minha localização';
+  // Keep previously resolved city name while refreshing if the fix only shifted slightly (<= 5 km)
+  const keepName = Boolean(prev?.name && prev.name !== 'Minha localização' && decision.movedKm <= 5);
 
   gpsPlace = {
     id: 'gps',
@@ -996,13 +1044,15 @@ function placeItems(list) {
 
 function showPlaces(errorBanner = '') {
   const ordered = [...allPlaces()].sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
-  const gpsSub = gpsPlace?.name && gpsPlace.name !== 'Minha localização'
-    ? `${gpsPlace.name} · Atualiza automaticamente`
+  const hasGpsCity = Boolean(gpsPlace?.name && gpsPlace.name !== 'Minha localização');
+  const gpsTitle = hasGpsCity ? gpsPlace.name : 'Minha localização (GPS)';
+  const gpsSub = hasGpsCity
+    ? 'GPS automático · Atualiza ao abrir'
     : 'Detectar sua localização automaticamente';
   openDialog('Escolher ponto de pesca', `
     <button type="button" class="place pinned-gps" data-do="use-gps">
       ${marker('locate-fixed')}
-      <span><strong>Minha localização (GPS)</strong><small>${escape(gpsSub)}</small></span>
+      <span><strong>${escape(gpsTitle)}</strong><small>${escape(gpsSub)}</small></span>
       <span class="end">${marker(selectedId === 'gps' && !errorBanner ? 'check' : 'chevron-right')}</span>
     </button>
     ${errorBanner ? `<p class="form-error" role="status">${escape(errorBanner)}</p>` : ''}
