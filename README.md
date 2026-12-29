@@ -6,6 +6,10 @@ Guia de pesca gratuito para Android, em português. Ao abrir o aplicativo, ele b
 
 **[Página do aplicativo](https://joaomarcosprog.github.io/mare-de-linha/)** · **[Baixar APK v3.1.2](https://github.com/joaomarcosprog/mare-de-linha/releases/download/v3.1.2/Mare-de-Linha-3.1.2.apk)** · **[Releases no GitHub](https://github.com/joaomarcosprog/mare-de-linha/releases)**
 
+<p align="center">
+  <img src="docs/assets/app-v3.jpg" alt="Interface real do Maré de Linha v3.1.2" width="320">
+</p>
+
 ## O que você encontra
 
 - **Localização automática (GPS):** abre direto onde você está (sem cidade fixa), resolve o nome real da cidade/UF com retry e fallback offline para pontos próximos, e alterna automaticamente para a modalidade **Rio** quando você estiver longe do mar.
